@@ -1,6 +1,12 @@
 {
     "expenses": [
         {
+            "date": "2026-11-26",
+            "what": "Zakupy na Andrzejki",
+            "amount": 118.59,
+            "receipt": "receipts/20261126_zakupy_andrzejki.jpg"
+        },
+        {
             "date": "2026-11-19",
             "what": "Spotkanie z alpakami",
             "amount": 500.00,
