@@ -5,7 +5,7 @@
             "name": "Choinka dla dzieci 🎄",
             "amountPerChild": 10,
             "status": "open",
-            "paid": []
+            "paid": [24]
         },
         {
             "id": 21,
