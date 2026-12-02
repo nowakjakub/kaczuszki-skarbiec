@@ -1,5 +1,7 @@
 import { qs, escapeHtml, escapeAttr } from './utils.js';
 
+let wired = false;
+
 export function renderBanking(banking) {
     const titleTemplate = banking?.transfer_title_template || '';
     const bankingBox = qs('#banking-data');
@@ -10,6 +12,10 @@ export function renderBanking(banking) {
         <p><strong>Tytuł przelewu (przykład dla nr 8):</strong> <span class="copy" data-copy="${escapeAttr(titleTemplate.replace('{nr}', '8'))}">${escapeHtml(titleTemplate.replace('{nr}', '8'))}</span></p>
     `;
 
+    // Nasłuch na stałym kontenerze (nie na podmienianych dzieciach) — podpinamy raz,
+    // żeby kolejne odświeżenia danych w tle nie stackowały tego samego listenera.
+    if (wired) return;
+    wired = true;
     bankingBox.addEventListener('click', (e) => {
         const el = e.target.closest('.copy');
         if (!el) return;

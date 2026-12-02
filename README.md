@@ -37,7 +37,7 @@ Stronę można zainstalować jak aplikację — ikona kaczuszki na ekranie głó
 
 Jak działa:
 
-- **z internetem** — zawsze pobiera najświeższe dane (nowe wpłaty widać od razu po wdrożeniu),
+- **z internetem** — zawsze pobiera najświeższe dane (nowe wpłaty widać od razu po wdrożeniu); gdy ktoś wraca do już otwartej aplikacji/karty (ekran główny, przełączenie między aplikacjami, powrót w przeglądarce), strona sama dociąga świeże dane, zamiast pokazywać to, co było pobrane przy ostatnim uruchomieniu,
 - **bez internetu** — pokazuje ostatnio pobrane dane z banerem „📴 Tryb offline — dane zapisane …”, żeby nikt nie wziął starego salda za aktualne; po powrocie sieci odświeża się sama,
 - aplikacja jest tylko do przeglądania; paragony są dostępne offline tylko te, które były wcześniej otwarte.
 

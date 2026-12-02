@@ -1,17 +1,27 @@
 import { qs, PLN, escapeHtml } from './utils.js';
 
-export function setupLookupForm(openCols, totalChildren) {
-    const form = qs('#lookup-form');
-    const result = qs('#lookup-result');
-    const select = qs('#child-number');
+// Dane czytane przez handler submitu — aktualizowane przy odświeżeniu w tle (updateLookupData),
+// bez zrywania listenera ani (gdy liczba dzieci się nie zmieniła) bez resetowania wyboru rodzica.
+let state = { openCols: [], totalChildren: 0 };
 
-    select.innerHTML = Array.from({ length: totalChildren }, (_, i) => {
+export function updateLookupData(openCols, totalChildren) {
+    const rebuildSelect = state.totalChildren !== totalChildren;
+    state = { openCols, totalChildren };
+    if (!rebuildSelect) return;
+    qs('#child-number').innerHTML = Array.from({ length: totalChildren }, (_, i) => {
         const value = i + 1;
         return `<option value="${value}">${value}</option>`;
     }).join('');
+}
+
+export function setupLookupForm(openCols, totalChildren) {
+    updateLookupData(openCols, totalChildren);
+    const form = qs('#lookup-form');
+    const result = qs('#lookup-result');
 
     form.addEventListener('submit', (ev) => {
         ev.preventDefault();
+        const { openCols, totalChildren } = state;
         const n = Number(new FormData(form).get('child-number'));
 
         if (!Number.isInteger(n) || n < 1 || n > totalChildren) {

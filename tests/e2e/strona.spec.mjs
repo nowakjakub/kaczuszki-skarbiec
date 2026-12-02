@@ -101,6 +101,115 @@ test.describe('aktualne dane', () => {
     });
 });
 
+test.describe('odświeżanie w tle po powrocie na pierwszy plan', () => {
+    // Rodzice często nie zamykają aplikacji/karty — telefon ją tylko usypia i wznawia
+    // bez przeładowania. Strona musi wtedy sama dociągnąć świeże dane.
+    async function gotoWithCountingIncomes(page) {
+        let amount = 1;
+        let fetches = 0;
+        await page.route('**/data/incomes.json', (route) => {
+            fetches++;
+            route.fulfill({ json: { incomes: [{ source: 'Test', amount }] } });
+        });
+        errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+        await page.goto('/');
+        await expect(page.locator('#balance-summary')).not.toBeEmpty();
+        const fromCollections = collections.reduce((s, c) => s + c.collected, 0);
+        const spent = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        const balanceFor = (incomeAmount) => norm(PLN(fromCollections + incomeAmount - spent));
+        return {
+            balanceFor,
+            fetchCount: () => fetches,
+            setAmount: (v) => { amount = v; },
+        };
+    }
+
+    test('visibilitychange po throttlu dociąga świeże dane, nie resetuje wyboru w dropdownie', async ({ page }) => {
+        const { balanceFor, setAmount } = await gotoWithCountingIncomes(page);
+        await expect(page.locator('#balance-summary')).toHaveText(balanceFor(1));
+
+        await page.selectOption('#child-number', '5');
+        setAmount(999);
+        await page.clock.install();
+        await page.clock.fastForward('00:00:31');
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+
+        await expect(page.locator('#balance-summary')).toHaveText(balanceFor(999));
+        await expect(page.locator('#child-number')).toHaveValue('5');
+        expect(errors).toEqual([]);
+    });
+
+    test('pageshow z bfcache (persisted) też odświeża dane — kluczowe dla Safari/iOS', async ({ page }) => {
+        const { balanceFor, setAmount } = await gotoWithCountingIncomes(page);
+        setAmount(42);
+        await page.clock.install();
+        await page.clock.fastForward('00:00:31');
+        await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+
+        await expect(page.locator('#balance-summary')).toHaveText(balanceFor(42));
+        expect(errors).toEqual([]);
+    });
+
+    test('zbyt szybki powrót (przed throttlem) nie odpytuje serwera ponownie', async ({ page }) => {
+        const { fetchCount, setAmount } = await gotoWithCountingIncomes(page);
+        expect(fetchCount()).toBe(1);
+        setAmount(999);
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await page.waitForTimeout(200);
+        expect(fetchCount()).toBe(1);
+    });
+
+    test('nieudane odświeżenie w tle nie psuje już poprawnie wyświetlonej strony', async ({ page }) => {
+        const { balanceFor } = await gotoWithCountingIncomes(page);
+        await expect(page.locator('#balance-summary')).toHaveText(balanceFor(1));
+
+        await page.clock.install();
+        await page.clock.fastForward('00:00:31');
+        await page.unroute('**/data/incomes.json');
+        await page.route('**/data/incomes.json', (route) => route.abort('failed'));
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await page.waitForTimeout(200);
+
+        // Saldo sprzed nieudanej próby zostaje — żadnego "Błąd ładowania danych.".
+        await expect(page.locator('#balance-summary')).toHaveText(balanceFor(1));
+        // Poza logiem przeglądarki o celowo przerwanym żądaniu (nasz test) — zero błędów aplikacji;
+        // usuwamy ten oczekiwany wpis, żeby wspólny test.afterEach nie oznaczył testu jako nieudanego.
+        expect(errors.filter((e) => !e.includes('ERR_FAILED'))).toEqual([]);
+        errors = errors.filter((e) => !e.includes('ERR_FAILED'));
+    });
+
+    test('kopiowanie numeru konta działa raz, nawet po kilku odświeżeniach w tle', async ({ page }) => {
+        await page.addInitScript(() => {
+            window.__clipboardCalls = [];
+            Object.defineProperty(navigator, 'clipboard', {
+                value: { writeText: (text) => { window.__clipboardCalls.push(text); return Promise.resolve(); } },
+            });
+        });
+        await gotoWithCountingIncomes(page);
+        await page.clock.install();
+        for (let i = 0; i < 2; i++) {
+            await page.clock.fastForward('00:00:31');
+            await page.evaluate(() => {
+                Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+        }
+        await page.click('#banking-data .copy >> nth=0');
+        expect(await page.evaluate(() => window.__clipboardCalls.length)).toBe(1);
+    });
+});
+
 test.describe('dane testowe (nieobecność, rodzeństwo, zamknięte zbiórki)', () => {
     const fixtures = {
         'collections.json': {
