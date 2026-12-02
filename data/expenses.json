@@ -1,6 +1,18 @@
 {
     "expenses": [
         {
+            "date": "2026-12-02",
+            "what": "Choinka",
+            "amount": 150.00,
+            "receipt": ""
+        },
+        {
+            "date": "2026-12-02",
+            "what": "Bombki",
+            "amount": 63.95,
+            "receipt": ""
+        },
+        {
             "date": "2026-12-01",
             "what": "Teatr „Jak Rumcajs Cypiska uratował”",
             "amount": 840.00,
