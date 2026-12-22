@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
     parseNumbers, findOpenCollection, findOpenCollections, needsConfirmation, applyChange, formatCollectionsJson,
-    parseAmount, parseDate, nextId, createCollection, closeCollection, insertExpense, openCollectionsTable, todayIso,
+    parseAmount, parseDate, nextId, createCollection, closeCollection, createExpense, insertExpense,
+    openCollectionsTable, todayIso,
 } from '../../scripts/zbiorki.mjs';
 
 const COLLECTIONS = [
@@ -133,6 +134,25 @@ test('closeCollection: blokuje przy zaległościach, nieobecni nie są zaległo�
     assert.throws(() => closeCollection({ ...col, absent: [] }, { totalChildren: 3 }), /zaległości \(nr 3\)/);
     const forced = closeCollection({ ...col, absent: [] }, { totalChildren: 3, force: true });
     assert.deepEqual(forced.stats.unpaidNumbers, [3]);
+});
+
+test('createExpense: domyślna data dziś, przycina opis, kwota z przecinkiem', () => {
+    const e = createExpense({ what: '  Pierniczki  ', amount: '208' });
+    assert.equal(e.what, 'Pierniczki');
+    assert.equal(e.amount, 208);
+    assert.equal(e.receipt, '');
+    assert.equal(e.date, todayIso());
+});
+
+test('createExpense: data podana jawnie, paragon w receipts/', () => {
+    const e = createExpense({ date: '18.12.2026', what: 'Pierniczki', amount: '208', receipt: 'receipts/x.jpg' });
+    assert.equal(e.date, '2026-12-18');
+    assert.equal(e.receipt, 'receipts/x.jpg');
+});
+
+test('createExpense: błąd dla pustego opisu i paragonu spoza receipts/', () => {
+    assert.throws(() => createExpense({ what: '  ', amount: '10' }), /Podaj opis/);
+    assert.throws(() => createExpense({ what: 'X', amount: '10', receipt: 'x.jpg' }), /zaczynać się od "receipts\//);
 });
 
 test('insertExpense: dodaje na początek, nie przeformatowuje reszty pliku', async () => {

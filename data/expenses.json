@@ -1,6 +1,12 @@
 {
     "expenses": [
         {
+            "date": "2026-12-18",
+            "what": "Pierniczki",
+            "amount": 208.00,
+            "receipt": ""
+        },
+        {
             "date": "2026-12-02",
             "what": "Choinka",
             "amount": 150.00,

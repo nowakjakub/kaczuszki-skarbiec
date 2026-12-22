@@ -1,5 +1,5 @@
 # Zamknięcie zbiórki (+ opcjonalnie wydatek). Uruchomić może tylko właściciel repozytorium.
-name: 4. Zamknij zbiórkę
+name: 5. Zamknij zbiórkę
 
 on:
   workflow_dispatch:
