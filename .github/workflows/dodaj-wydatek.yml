@@ -1,0 +1,72 @@
+# Nowy wydatek w expenses.json, niezwiązany z zamykaniem zbiórki.
+# Uruchomić może tylko właściciel repozytorium.
+name: 2. Dodaj wydatek
+
+on:
+  workflow_dispatch:
+    inputs:
+      opis:
+        description: 'Opis wydatku, np. Pierniczki'
+        required: true
+        type: string
+      kwota:
+        description: 'Kwota w zł, np. 208 albo 97,70'
+        required: true
+        type: string
+      data:
+        description: 'Data wydatku DD.MM.RRRR — opcjonalnie (domyślnie dziś)'
+        required: false
+        type: string
+      paragon:
+        description: 'Ścieżka do paragonu w receipts/ — opcjonalnie, tylko jeśli plik już jest w repozytorium'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  zapisz:
+    name: Dodaj do expenses.json
+    if: github.triggering_actor == github.repository_owner && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: dane-zbiorek
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.zapis.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Dodaj wydatek
+        id: zmiana
+        env:
+          OPIS: ${{ inputs.opis }}
+          KWOTA: ${{ inputs.kwota }}
+          DATA: ${{ inputs.data }}
+          PARAGON: ${{ inputs.paragon }}
+        run: node scripts/dodaj-wydatek.mjs
+      - name: Testy danych
+        run: npm test
+      - name: Commit i push na master
+        id: zapis
+        uses: ./.github/actions/zapisz-na-master
+        with:
+          message: ${{ steps.zmiana.outputs.commit_message }}
+
+  # Push tokenem GITHUB_TOKEN nie uruchamia innych workflowów, więc wdrażamy tutaj.
+  wdrozenie:
+    name: Wdrożenie strony
+    needs: zapisz
+    uses: ./.github/workflows/static.yml
+    with:
+      ref: ${{ needs.zapisz.outputs.sha }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

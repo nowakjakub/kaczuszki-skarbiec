@@ -1,5 +1,5 @@
 # Nowe wydarzenie w „Co nas czeka?”. Uruchomić może tylko właściciel repozytorium.
-name: 3. Dodaj wydarzenie
+name: 4. Dodaj wydarzenie
 
 on:
   workflow_dispatch:

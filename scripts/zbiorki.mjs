@@ -172,6 +172,21 @@ export function insertExpense(rawJson, { date, what, amount, receipt = '' }) {
     return rawJson.slice(0, at) + entry + rawJson.slice(at);
 }
 
+export function createExpense({ date, what, amount, receipt = '' }) {
+    const description = String(what ?? '').trim();
+    if (!description) throw new Error('Podaj opis wydatku.');
+    const receiptPath = String(receipt ?? '').trim();
+    if (receiptPath && !receiptPath.startsWith('receipts/')) {
+        throw new Error('Ścieżka paragonu musi zaczynać się od "receipts/".');
+    }
+    return {
+        date: String(date ?? '').trim() ? parseDate(date).iso : todayIso(),
+        what: description,
+        amount: parseAmount(amount),
+        receipt: receiptPath,
+    };
+}
+
 export function openCollectionsTable(collections, totalChildren) {
     const open = collections.filter(isOpen).map((c) => normalizeCollection(c, totalChildren));
     if (!open.length) return '_Brak otwartych zbiórek._';
